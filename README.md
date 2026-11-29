@@ -21,7 +21,7 @@ Několik orchestračních agentů Claude zpracovává tickety z GitHubu. Větši
 - **Názvy z levého panelu** desktop aplikace Claude. Sessions z CLI mají název složky.
 - **Rozdělení lišty:** vlevo záložky **Hotovo** a **Running**, za nimi připnuté sessions a za svislou čarou sessions, které potřebují pozornost.
 - **Špendlík:** připnuté sessions jsou vždy v části připnutých a nikdy se neschovají do záložek.
-- **Záložka Hotovo:** sem spadne každá nepřipnutá hotová session. Číslo = kolik jich je v seznamu, modrý odznak = kolik doběhlo od vynulování (pravý klik); tyto položky mají v seznamu modré ouško.
+- **Záložka Hotovo:** sem spadne každá nepřipnutá hotová session. Číslo = kolik jich je v seznamu, modrý odznak = kolik doběhlo od vynulování (pravý klik); tyto položky mají v seznamu bílé ouško.
 - **Staré sessions zmizí:** archivované v desktop aplikaci a ty, ve kterých se den nic nestalo (umbrella zůstane, dokud pracuje kterákoli její subsession). Připnuté zůstávají, dokud je nearchivujete.
 - **Záložka Running:** nepřipnuté sessions, které ještě pracují.
 - **Umbrelly:** session, která spustila další sessions, je v záložce jedna položka s počtem subsessions. Najetí myší rozbalí vpravo sloupec se subsessions. Umbrella je hotová, až když jsou nečinné i všechny subsessions; subsession, která potřebuje pozornost, je rovnou na liště.

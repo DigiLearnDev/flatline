@@ -45,7 +45,7 @@ public sealed record BarLayout(
     IReadOnlyList<SessionGroup> Done,
     long CounterResetAt)
 {
-    /// <summary>Nová = v záložce Hotovo a doběhla po vynulování; má modré ouško a počítá se do odznaku Nové.</summary>
+    /// <summary>Nová = v záložce Hotovo a doběhla po vynulování; má bílé ouško a počítá se do odznaku Nové.</summary>
     public bool IsNew(SessionGroup g) => g.State == SessionState.Done && g.Updated > CounterResetAt;
 
     /// <summary>Odznak Nové: kolik položek v záložce Hotovo je nových.</summary>

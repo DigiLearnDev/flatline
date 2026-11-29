@@ -93,7 +93,7 @@ Modrý odznak u záložky Hotovo: kolik položek v ní doběhlo od posledního v
 _Avoid_: nepřečtené, badge
 
 **Ouško**:
-Modrý roh v pravém horním rohu položky v záložce Hotovo. Má ho každá položka, která se počítá do odznaku Nové.
+Bílý roh v pravém horním rohu položky v záložce Hotovo. Má ho každá položka, která se počítá do odznaku Nové.
 _Avoid_: puntík, štítek, badge
 
 **Vynulování**:

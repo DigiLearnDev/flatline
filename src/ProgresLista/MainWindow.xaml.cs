@@ -399,7 +399,7 @@ public sealed class SessionView
     public Brush Dot => State == "attention" ? DarkOrange : Gray;
     public Visibility DotVisibility => State == "done" ? Visibility.Collapsed : Visibility.Visible;
 
-    /// <summary>Nová položka záložky Hotovo (doběhla po vynulování): modré ouško v pravém horním rohu.</summary>
+    /// <summary>Nová položka záložky Hotovo (doběhla po vynulování): bílé ouško v pravém horním rohu.</summary>
     public bool IsNew { get; private init; }
     public Visibility NewVisibility => IsNew ? Visibility.Visible : Visibility.Collapsed;
     public Brush Background => State switch { "attention" => AttentionBg, "done" => DoneBg, _ => ItemBg };
