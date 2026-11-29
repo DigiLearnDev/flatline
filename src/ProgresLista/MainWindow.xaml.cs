@@ -136,7 +136,7 @@ public partial class MainWindow : Window
         PinnedItems.ItemsSource = layout.Pinned.Select(OnBar).OrderBy(v => v.Status.Name).ToList();
         AttentionItems.ItemsSource = ViewsOf(layout.Attention);
         RunningItems.ItemsSource = layout.Running.Select(InTab).ToList();
-        DoneItems.ItemsSource = layout.Done.Select(InTab).ToList();
+        DoneItems.ItemsSource = layout.Done.Select(g => views[g.Root.Id].ForGroup(g, ViewsOf(g.Children), inTab: true, isNew: layout.IsNew(g))).ToList();
         RefreshChildPopup(DoneChildPopup, DoneChildItems, DoneItems);
         RefreshChildPopup(RunningChildPopup, RunningChildItems, RunningItems);
 
@@ -312,7 +312,6 @@ public sealed class SessionStatus
 
 public sealed class SessionView
 {
-    private static readonly Brush Blue = Freeze(Color.FromRgb(0x3B, 0x82, 0xF6));
     private static readonly Brush Gray = Freeze(Color.FromRgb(0xA1, 0xA1, 0xAA));
     private static readonly Brush DarkOrange = Freeze(Color.FromRgb(0xC2, 0x41, 0x0C));
     private static readonly Brush ItemBg = Freeze(Color.FromRgb(0x2B, 0x2D, 0x31));
@@ -372,7 +371,7 @@ public sealed class SessionView
     public Visibility UmbrellaVisibility => Children.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
 
     /// <summary>Položka za celou skupinu: barva a čas podle souhrnu, v záložce navíc subsessions po najetí myší.</summary>
-    public SessionView ForGroup(SessionGroup g, IReadOnlyList<SessionView> children, bool inTab) =>
+    public SessionView ForGroup(SessionGroup g, IReadOnlyList<SessionView> children, bool inTab, bool isNew = false) =>
         new(Status, File)
         {
             AppLink = AppLink,
@@ -383,6 +382,7 @@ public sealed class SessionView
             Updated = g.Updated,
             Children = children,
             ShowsChildrenOnHover = inTab,
+            IsNew = isNew,
         };
 
     public SessionStatus Status { get; }
@@ -395,8 +395,13 @@ public sealed class SessionView
     public string PinFillGlyph => Pinned ? "" : "";
     public Brush PinForeground => Pinned ? Brushes.White : Foreground;
 
-    // Hotovo = modrý puntík jako v aplikaci Claude, běží = šedý.
-    public Brush Dot => State switch { "running" => Gray, "attention" => DarkOrange, _ => Blue };
+    // Puntík jen u běžících (šedý) a čekajících; hotovou poznáte podle zelené barvy.
+    public Brush Dot => State == "attention" ? DarkOrange : Gray;
+    public Visibility DotVisibility => State == "done" ? Visibility.Collapsed : Visibility.Visible;
+
+    /// <summary>Nová položka záložky Hotovo (doběhla po vynulování): modré ouško v pravém horním rohu.</summary>
+    public bool IsNew { get; private init; }
+    public Visibility NewVisibility => IsNew ? Visibility.Visible : Visibility.Collapsed;
     public Brush Background => State switch { "attention" => AttentionBg, "done" => DoneBg, _ => ItemBg };
     public Brush Foreground => State == "attention" ? DarkText : LightText;
 

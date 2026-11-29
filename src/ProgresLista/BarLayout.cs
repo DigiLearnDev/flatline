@@ -43,8 +43,14 @@ public sealed record BarLayout(
     IReadOnlyList<SessionNode> Attention,
     IReadOnlyList<SessionGroup> Running,
     IReadOnlyList<SessionGroup> Done,
-    int DoneNew)
+    long CounterResetAt)
 {
+    /// <summary>Nová = v záložce Hotovo a doběhla po vynulování; má modré ouško a počítá se do odznaku Nové.</summary>
+    public bool IsNew(SessionGroup g) => g.State == SessionState.Done && g.Updated > CounterResetAt;
+
+    /// <summary>Odznak Nové: kolik položek v záložce Hotovo je nových.</summary>
+    public int DoneNew => Done.Count(IsNew);
+
     /// <summary>Skupina bez aktivity déle než tohle je stará a z lišty zmizí (kromě připnutých).</summary>
     public const long StaleAfterMs = 24 * 60 * 60 * 1000;
 
@@ -93,6 +99,6 @@ public sealed record BarLayout(
         var running = tabbed.Where(g => g.State != SessionState.Done).ToList();
         var done = tabbed.Where(g => g.State == SessionState.Done).ToList();
 
-        return new BarLayout(pinned, attention, running, done, done.Count(g => g.Updated > counterResetAt));
+        return new BarLayout(pinned, attention, running, done, counterResetAt);
     }
 }

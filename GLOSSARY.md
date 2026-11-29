@@ -47,7 +47,7 @@ Stav session, která čeká na mé povolení nebo vstup. Žlutá položka.
 _Avoid_: čeká, blokovaná, attention
 
 **Hotovo**:
-Stav session, která dokončila práci a čeká na další zadání. Zelená položka s modrým puntíkem.
+Stav session, která dokončila práci a čeká na další zadání. Zelená položka bez puntíku.
 _Avoid_: done, idle, nečinná
 
 **Umbrella**:
@@ -91,6 +91,10 @@ _Avoid_: badge, čítač
 **Nové**:
 Modrý odznak u záložky Hotovo: kolik položek v ní doběhlo od posledního vynulování.
 _Avoid_: nepřečtené, badge
+
+**Ouško**:
+Modrý roh v pravém horním rohu položky v záložce Hotovo. Má ho každá položka, která se počítá do odznaku Nové.
+_Avoid_: puntík, štítek, badge
 
 **Vynulování**:
 Pravý klik na záložku Hotovo, po kterém odznak Nové zmizí a počítá znovu od nuly; sessions v záložce zůstanou.

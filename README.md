@@ -16,12 +16,12 @@ Několik orchestračních agentů Claude zpracovává tickety z GitHubu. Větši
 ## Co umí
 
 - **Chová se jako hlavní panel Windows.** Lišta se registruje jako AppBar (`SHAppBarMessage`) a rezervuje si horních 30 px. Maximalizovaná okna končí pod ní a nic ji nepřekryje.
-- **Stav každé session:** šedý puntík běží, žlutá položka potřebuje pozornost (se zvukem), zelená položka s modrým puntíkem je hotová. Při každé změně stavu lišta krátce blikne.
+- **Stav každé session:** šedý puntík běží, žlutá položka potřebuje pozornost (se zvukem), zelená položka je hotová. Při každé změně stavu lišta krátce blikne.
 - **Klik na session** ji otevře v desktop aplikaci Claude (sessions z CLI odkaz nemají).
 - **Názvy z levého panelu** desktop aplikace Claude. Sessions z CLI mají název složky.
 - **Rozdělení lišty:** vlevo záložky **Hotovo** a **Running**, za nimi připnuté sessions a za svislou čarou sessions, které potřebují pozornost.
 - **Špendlík:** připnuté sessions jsou vždy v části připnutých a nikdy se neschovají do záložek.
-- **Záložka Hotovo:** sem spadne každá nepřipnutá hotová session. Číslo = kolik jich je v seznamu, modrý odznak = kolik doběhlo od vynulování (pravý klik).
+- **Záložka Hotovo:** sem spadne každá nepřipnutá hotová session. Číslo = kolik jich je v seznamu, modrý odznak = kolik doběhlo od vynulování (pravý klik); tyto položky mají v seznamu modré ouško.
 - **Staré sessions zmizí:** archivované v desktop aplikaci a ty, ve kterých se den nic nestalo (umbrella zůstane, dokud pracuje kterákoli její subsession). Připnuté zůstávají, dokud je nearchivujete.
 - **Záložka Running:** nepřipnuté sessions, které ještě pracují.
 - **Umbrelly:** session, která spustila další sessions, je v záložce jedna položka s počtem subsessions. Najetí myší rozbalí vpravo sloupec se subsessions. Umbrella je hotová, až když jsou nečinné i všechny subsessions; subsession, která potřebuje pozornost, je rovnou na liště.
