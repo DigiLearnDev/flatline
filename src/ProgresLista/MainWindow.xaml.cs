@@ -120,11 +120,13 @@ public partial class MainWindow : Window
         // Vazby umbrella → subsession z metadat desktop aplikace. Session patří k nejbližší session
         // v řetězci spuštění, která je na liště (i když prostřední session z lišty zmizela).
         var views = sessions.GroupBy(s => s.Status.Session_id).ToDictionary(g => g.Key, g => g.First());
+        // Archivovaná umbrella z lišty zmizí, její subsessions se pak přiřadí k vyšší umbrelle.
         string? ParentOf(string id) => _titles.SpawnChain(id)
-            .Select(ids => ids.FirstOrDefault(views.ContainsKey)).FirstOrDefault(x => x != null);
+            .Select(ids => ids.FirstOrDefault(x => views.ContainsKey(x) && !_titles.IsArchived(x))).FirstOrDefault(x => x != null);
         var layout = BarLayout.Build(
-            views.Values.Select(v => new SessionNode(v.Status.Session_id, v.Status.State, v.Status.Updated, ParentOf(v.Status.Session_id))),
-            _state.Pins, _state.CounterResetAt);
+            views.Values.Select(v => new SessionNode(v.Status.Session_id, v.Status.State, v.Status.Updated, ParentOf(v.Status.Session_id),
+                _titles.IsArchived(v.Status.Session_id))),
+            _state.Pins, _state.CounterResetAt, DateTimeOffset.UtcNow.ToUnixTimeMilliseconds());
 
         List<SessionView> ViewsOf(IEnumerable<SessionNode> nodes) =>
             nodes.Select(n => views[n.Id]).OrderBy(v => v.Status.Name).ToList();
