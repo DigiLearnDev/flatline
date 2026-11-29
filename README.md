@@ -23,7 +23,7 @@ Několik orchestračních agentů Claude zpracovává tickety z GitHubu. Větši
 - **Špendlík:** připnuté sessions jsou vždy v části připnutých a nikdy se neschovají do záložek.
 - **Záložka Hotovo:** sem spadne každá nepřipnutá hotová session. Číslo = kolik jich je v seznamu, modrý odznak = kolik doběhlo od vynulování (pravý klik); tyto položky mají v seznamu bílé ouško.
 - **Staré sessions zmizí:** archivované v desktop aplikaci a ty, ve kterých se den nic nestalo (umbrella zůstane, dokud pracuje kterákoli její subsession). Připnuté zůstávají, dokud je nearchivujete.
-- **Záložka Running:** nepřipnuté sessions, které ještě pracují.
+- **Záložka Running:** nepřipnuté sessions, které ještě pracují. Počítadlo je po úrovních zanoření: „Running 1 | 2 | 3“ = 1 položka v záložce, pod ní 2 aktivní subsessions a pod nimi 3.
 - **Umbrelly:** session, která spustila další sessions, je v záložce jedna položka s počtem subsessions. Najetí myší rozbalí vpravo sloupec s jejími subsessions; subsession, která je sama umbrella, rozbalí další sloupec (do libovolné hloubky). Umbrella je hotová, až když jsou nečinné všechny sessions pod ní; subsession, která potřebuje pozornost, je rovnou na liště.
 - **Zaplnění kontextu:** tenká čára na spodní hraně položky. Plná čára = hranice kontextu (výchozí 150k tokenů), od hranice −10 % je žlutá, nad hranicí červená. Hranici změníš pravým klikem na volné místo lišty. Přesný počet je v tooltipu.
 - **Limity:** ukazatele 5h a týdenního okna, modré / od 70 % oranžové / od 90 % červené.

@@ -114,6 +114,26 @@ public sealed class BarLayoutTests
     }
 
     [TestMethod]
+    public void Running_counts_active_sessions_at_each_depth()
+    {
+        // umb → (mid → (x běží, y hotová), z hotová); solo běží; done-umb je celá hotová.
+        var layout = Build(new[]
+        {
+            S("umb", "done"), S("mid", "done", parent: "umb"), S("x", "running", parent: "mid"),
+            S("y", "done", parent: "mid"), S("z", "done", parent: "umb"),
+            S("solo", "running"), S("done-umb", "done"), S("d1", "done", parent: "done-umb"),
+        });
+
+        CollectionAssert.AreEqual(new[] { 2, 1, 1 }, layout.RunningByDepth.ToArray());
+    }
+
+    [TestMethod]
+    public void Running_counts_are_a_single_zero_when_nothing_runs()
+    {
+        CollectionAssert.AreEqual(new[] { 0 }, Build(new[] { S("d", "done") }).RunningByDepth.ToArray());
+    }
+
+    [TestMethod]
     public void Sessions_spawning_each_other_in_a_cycle_do_not_hang()
     {
         var layout = Build(new[] { S("x", "running", parent: "y"), S("y", "running", parent: "x") });

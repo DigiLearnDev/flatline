@@ -51,6 +51,26 @@ public sealed record BarLayout(
     /// <summary>Nová = v záložce Hotovo a doběhla po vynulování; má bílé ouško a počítá se do odznaku Nové.</summary>
     public bool IsNew(SessionGroup g) => g.State == SessionState.Done && g.Updated > CounterResetAt;
 
+    /// <summary>
+    /// Počítadlo záložky Running po úrovních zanoření: [0] = položky záložky, [1] = jejich aktivní
+    /// subsessions, [2] = aktivní subsessions těch atd. Aktivní = ona nebo něco pod ní ještě není hotové.
+    /// Končí poslední úrovní, kde něco je; když nic neběží, je to jediná nula.
+    /// </summary>
+    public IReadOnlyList<int> RunningByDepth
+    {
+        get
+        {
+            var counts = new List<int> { Running.Count };
+            var level = Running.SelectMany(g => g.Children).Where(g => g.State != SessionState.Done).ToList();
+            while (level.Count > 0)
+            {
+                counts.Add(level.Count);
+                level = level.SelectMany(g => g.Children).Where(g => g.State != SessionState.Done).ToList();
+            }
+            return counts;
+        }
+    }
+
     /// <summary>Odznak Nové: kolik položek v záložce Hotovo je nových.</summary>
     public int DoneNew => Done.Count(IsNew);
 

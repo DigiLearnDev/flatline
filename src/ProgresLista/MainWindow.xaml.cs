@@ -151,7 +151,7 @@ public partial class MainWindow : Window
         DoneNewText.Text = layout.DoneNew.ToString();
         DoneNewBadge.Visibility = layout.DoneNew > 0 ? Visibility.Visible : Visibility.Collapsed;
         DoneChip.Opacity = layout.Done.Count > 0 ? 1 : 0.5;
-        RunningText.Text = $"Running  {layout.Running.Count}";
+        RunningText.Text = "Running  " + string.Join(" | ", layout.RunningByDepth);
         RunningChip.Opacity = layout.Running.Count > 0 ? 1 : 0.5;
     }
 

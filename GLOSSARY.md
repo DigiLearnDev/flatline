@@ -89,7 +89,7 @@ Sbalené místo na liště s umbrellami a volně stojícími sessions, které je
 _Avoid_: běžící, seznam běžících
 
 **Počítadlo**:
-Číslo na záložce: kolik položek je v jejím seznamu.
+Číslo na záložce: kolik položek je v jejím seznamu. U záložky Running je po úrovních zanoření, např. „1 | 2 | 3“: položky záložky, pak jejich aktivní subsessions, pak aktivní subsessions těch. Aktivní je session, která sama nebo něco pod ní ještě není hotové.
 _Avoid_: badge, čítač
 
 **Nové**:
