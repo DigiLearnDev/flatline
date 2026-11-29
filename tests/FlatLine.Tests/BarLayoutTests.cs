@@ -106,4 +106,52 @@ public sealed class BarLayoutTests
         Assert.AreEqual(20, layout.Done.Count);
         Assert.AreEqual(1, layout.DoneNew);   // jen d19 dokončila po vynulování
     }
+
+    // --- Staré sessions ---
+
+    private const long Day = BarLayout.StaleAfterMs;
+
+    [TestMethod]
+    public void Archived_sessions_are_not_on_the_bar_even_when_pinned()
+    {
+        var layout = BarLayout.Build(new[]
+        {
+            new SessionNode("pin", "running", 1000, null, Archived: true),
+            new SessionNode("done", "done", 1000, null, Archived: true),
+            new SessionNode("att", "attention", 1000, null, Archived: true),
+        }, new HashSet<string> { "pin" }, counterResetAt: 0, now: 2000);
+
+        Assert.AreEqual(0, layout.Pinned.Count + layout.Attention.Count + layout.Running.Count + layout.Done.Count);
+    }
+
+    [TestMethod]
+    public void Sessions_inactive_for_a_day_disappear_except_pinned()
+    {
+        long now = 10 * Day;
+        var layout = BarLayout.Build(new[]
+        {
+            S("old-done", "done", now - Day), S("old-att", "attention", now - Day), S("old-run", "running", now - Day),
+            S("old-pin", "done", now - 5 * Day), S("fresh", "done", now - Day + 1),
+        }, new HashSet<string> { "old-pin" }, counterResetAt: 0, now: now);
+
+        CollectionAssert.AreEqual(new[] { "old-pin" }, Ids(layout.Pinned));
+        Assert.AreEqual(0, layout.Attention.Count);
+        Assert.AreEqual(0, layout.Running.Count);
+        CollectionAssert.AreEqual(new[] { "fresh" }, Ids(layout.Done));
+    }
+
+    [TestMethod]
+    public void Umbrella_stays_while_any_of_its_subsessions_is_active()
+    {
+        long now = 10 * Day;
+        var layout = BarLayout.Build(new[]
+        {
+            S("umb", "done", now - 3 * Day), S("old", "done", now - 2 * Day, parent: "umb"), S("new", "attention", now - 60_000, parent: "umb"),
+        }, new HashSet<string>(), counterResetAt: 0, now: now);
+
+        var umbrella = layout.Running.Single();
+        Assert.AreEqual("umb", umbrella.Root.Id);
+        Assert.AreEqual(2, umbrella.Children.Count);
+        CollectionAssert.AreEqual(new[] { "new" }, layout.Attention.Select(s => s.Id).ToArray());
+    }
 }

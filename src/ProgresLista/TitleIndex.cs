@@ -8,16 +8,20 @@ namespace ProgresLista;
 /// Desktop app ukládá metadata do %LOCALAPPDATA%\Claude-Data\*\claude-code-sessions\**\local_*.json
 /// (pole title, cliSessionId, lastAssistantCliSessionId). Soubory se čtou znovu jen při změně.
 /// Z pole spawnedFrom zjistí i umbrellu, která session spustila (kromě sessions, které uživatel
-/// od umbrelly odpojil: lineageDetached).
+/// od umbrelly odpojil: lineageDetached) a zda je session archivovaná (isArchived).
 /// </summary>
 public sealed class TitleIndex
 {
-    private readonly Dictionary<string, (DateTime Stamp, string? Title, string[] CliIds, string? Parent)> _files = new();
+    private readonly Dictionary<string, (DateTime Stamp, string? Title, string[] CliIds, string? Parent, bool Archived)> _files = new();
     private readonly Dictionary<string, string> _titles = new();
 
     private readonly Dictionary<string, string> _localIds = new();
     private readonly Dictionary<string, string> _spawnedBy = new();        // local id → local id session, která ji spustila
     private readonly Dictionary<string, string[]> _cliIdsOfLocal = new();  // local id → jeho CLI ID
+    private readonly HashSet<string> _archived = new();                    // CLI ID archivovaných sessions
+
+    /// <summary>Session je v desktop aplikaci archivovaná.</summary>
+    public bool IsArchived(string cliSessionId) => _archived.Contains(cliSessionId);
 
     /// <summary>
     /// Sessions, které tuto session spustily, od nejbližší po nejvzdálenější; každá jako sada svých CLI ID
@@ -57,7 +61,7 @@ public sealed class TitleIndex
                 seen.Add(file);
                 var stamp = File.GetLastWriteTimeUtc(file);
                 if (_files.TryGetValue(file, out var cached) && cached.Stamp == stamp) continue;
-                _files[file] = (stamp, ReadTitle(file, out var ids, out var parent), ids, parent);
+                _files[file] = (stamp, ReadTitle(file, out var ids, out var parent, out var archived), ids, parent, archived);
             }
         }
         foreach (var gone in _files.Keys.Where(k => !seen.Contains(k)).ToList()) _files.Remove(gone);
@@ -66,7 +70,8 @@ public sealed class TitleIndex
         _localIds.Clear();
         _spawnedBy.Clear();
         _cliIdsOfLocal.Clear();
-        foreach (var (file, (_, title, ids, parent)) in _files)
+        _archived.Clear();
+        foreach (var (file, (_, title, ids, parent, archived)) in _files)
         {
             var local = Path.GetFileNameWithoutExtension(file);
             _cliIdsOfLocal[local] = ids;
@@ -75,15 +80,17 @@ public sealed class TitleIndex
             {
                 // Název souboru je ID session v desktop aplikaci (local_…), z něj vzniká odkaz.
                 _localIds[id] = local;
+                if (archived) _archived.Add(id);
                 if (!string.IsNullOrWhiteSpace(title)) _titles[id] = title;
             }
         }
     }
 
-    private static string? ReadTitle(string file, out string[] cliIds, out string? parent)
+    private static string? ReadTitle(string file, out string[] cliIds, out string? parent, out bool archived)
     {
         cliIds = Array.Empty<string>();
         parent = null;
+        archived = false;
         try
         {
             using var stream = new FileStream(file, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
@@ -92,6 +99,7 @@ public sealed class TitleIndex
             cliIds = new[] { "cliSessionId", "lastAssistantCliSessionId" }
                 .Select(p => r.TryGetProperty(p, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null)
                 .Where(s => !string.IsNullOrEmpty(s)).Select(s => s!).Distinct().ToArray();
+            archived = r.TryGetProperty("isArchived", out var a) && a.ValueKind == JsonValueKind.True;
             bool detached = r.TryGetProperty("lineageDetached", out var d) && d.ValueKind == JsonValueKind.True;
             if (!detached && r.TryGetProperty("spawnedFrom", out var sf) && sf.ValueKind == JsonValueKind.Object
                 && sf.TryGetProperty("sessionId", out var ps) && ps.ValueKind == JsonValueKind.String)

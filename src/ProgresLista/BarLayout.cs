@@ -2,8 +2,11 @@ namespace ProgresLista;
 
 public enum SessionState { Running, Attention, Done }
 
-/// <summary>Session, jak ji vidí rozložení lišty. ParentId = session, která ji spustila (umbrella), pokud je na liště.</summary>
-public sealed record SessionNode(string Id, string State, long Updated, string? ParentId)
+/// <summary>
+/// Session, jak ji vidí rozložení lišty. ParentId = session, která ji spustila (umbrella), pokud je na liště.
+/// Archived = session archivovaná v desktop aplikaci.
+/// </summary>
+public sealed record SessionNode(string Id, string State, long Updated, string? ParentId, bool Archived = false)
 {
     public SessionState OwnState => State switch
     {
@@ -42,10 +45,15 @@ public sealed record BarLayout(
     IReadOnlyList<SessionGroup> Done,
     int DoneNew)
 {
-    public static BarLayout Build(IEnumerable<SessionNode> sessions, ISet<string> pins, long counterResetAt)
+    /// <summary>Skupina bez aktivity déle než tohle je stará a z lišty zmizí (kromě připnutých).</summary>
+    public const long StaleAfterMs = 24 * 60 * 60 * 1000;
+
+    /// <param name="now">Aktuální čas (ms od epochy); null = staré sessions se neskrývají.</param>
+    public static BarLayout Build(IEnumerable<SessionNode> sessions, ISet<string> pins, long counterResetAt, long? now = null)
     {
+        // Archivované sessions na lištu nepatří vůbec, ani připnuté.
         var byId = new Dictionary<string, SessionNode>();
-        foreach (var s in sessions) byId[s.Id] = s;
+        foreach (var s in sessions) if (!s.Archived) byId[s.Id] = s;
 
         // Kořen = nejvyšší předek, který je na liště. Session v cyklu vazeb stojí sama za sebe.
         string RootOf(SessionNode s)
@@ -65,15 +73,20 @@ public sealed record BarLayout(
         SessionGroup GroupOf(SessionNode s) =>
             new(s, roots[s.Id] == s.Id ? children[s.Id].OrderBy(c => c.Id).ToList() : new List<SessionNode>());
 
+        // Stará je celá skupina, ve které se den nic nestalo; umbrella tak zůstane, dokud pracuje kterákoli subsession.
+        var stale = byId.Values.Where(s => roots[s.Id] == s.Id)
+            .Where(r => now is { } n && n - GroupOf(r).Updated >= StaleAfterMs)
+            .Select(r => r.Id).ToHashSet();
+
         var pinned = byId.Values.Where(s => pins.Contains(s.Id)).Select(GroupOf).OrderBy(g => g.Root.Id).ToList();
         var attention = byId.Values
-            .Where(s => !pins.Contains(s.Id) && s.OwnState == SessionState.Attention)
+            .Where(s => !pins.Contains(s.Id) && s.OwnState == SessionState.Attention && !stale.Contains(roots[s.Id]))
             .OrderBy(s => s.Id).ToList();
 
         // Do záložek jdou kořeny. Volně stojící session, která je už na liště (připnutá nebo potřebuje
         // pozornost), se neopakuje; umbrella v záložce zůstane vždy, jinak by její subsessions nešly najít.
         var tabbed = byId.Values
-            .Where(s => roots[s.Id] == s.Id)
+            .Where(s => roots[s.Id] == s.Id && !stale.Contains(s.Id))
             .Select(GroupOf)
             .Where(g => g.IsUmbrella || (!pins.Contains(g.Root.Id) && g.Root.OwnState != SessionState.Attention))
             .OrderByDescending(g => g.Updated).ToList();

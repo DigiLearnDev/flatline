@@ -96,6 +96,10 @@ _Avoid_: nepřečtené, badge
 Pravý klik na záložku Hotovo, po kterém odznak Nové zmizí a počítá znovu od nuly; sessions v záložce zůstanou.
 _Avoid_: reset, smazání
 
+**Stará session**:
+Session archivovaná v desktop aplikaci, nebo umbrella či volně stojící session, ve které se celý den nic nestalo (u umbrelly se počítají i její subsessions). Na liště není vůbec, ani v záložkách; připnutá zůstane, dokud není archivovaná.
+_Avoid_: neaktivní, expirovaná
+
 ## Limity
 
 **Limit**:
