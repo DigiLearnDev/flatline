@@ -107,6 +107,16 @@ public sealed class BarLayoutTests
         Assert.AreEqual(1, layout.DoneNew);   // jen d19 dokončila po vynulování
     }
 
+    [TestMethod]
+    public void New_marks_exactly_the_done_groups_counted_by_the_blue_badge()
+    {
+        var layout = BarLayout.Build(new[] { S("old", "done", 500), S("new", "done", 1500), S("run", "running", 1500) },
+            new HashSet<string>(), counterResetAt: 1000);
+
+        CollectionAssert.AreEqual(new[] { "new" }, layout.Done.Where(layout.IsNew).Select(g => g.Root.Id).ToArray());
+        Assert.AreEqual(1, layout.DoneNew);
+    }
+
     // --- Staré sessions ---
 
     private const long Day = BarLayout.StaleAfterMs;

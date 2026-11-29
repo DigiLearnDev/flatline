@@ -21,7 +21,7 @@
                         <TextBlock Text="{Binding PinGlyph}" FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets"
                                    FontSize="11" Foreground="{Binding PinForeground}"/>
                     </Grid>
-                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Margin="0,0,6,0" VerticalAlignment="Center"/>
+                    <Ellipse Width="8" Height="8" Fill="{Binding Dot}" Visibility="{Binding DotVisibility}" Margin="0,0,6,0" VerticalAlignment="Center"/>
                     <TextBlock Text="{Binding Label}" Foreground="{Binding Foreground}" VerticalAlignment="Center"/>
                     <!-- Umbrella: počet subsessions a šipka ke sloupci, který se rozbalí po najetí myší. -->
                     <TextBlock Text="{Binding UmbrellaBadge}" Visibility="{Binding UmbrellaVisibility}"
@@ -30,6 +30,9 @@
                                Visibility="{Binding UmbrellaVisibility}" Foreground="{Binding Foreground}"
                                VerticalAlignment="Center" Margin="3,1,0,0"/>
                 </StackPanel>
+                <!-- Bílé ouško: nová položka záložky Hotovo (počítá se do modrého odznaku). Vnější hrana kopíruje zaoblený roh. -->
+                <Path HorizontalAlignment="Right" VerticalAlignment="Top" Fill="White" IsHitTestVisible="False"
+                      Visibility="{Binding NewVisibility}" Data="M 0,0 L 6,0 A 4,4 0 0 1 10,4 L 10,10 Z"/>
                 <!-- Zaplnění kontextu: celá šířka = hranice kontextu (pravý klik na lištu). Odsazení drží čáru mimo zaoblené rohy. -->
                 <Grid VerticalAlignment="Bottom" Height="1" Margin="3,0" Visibility="{Binding ContextVisibility}"
                       IsHitTestVisible="False" SnapsToDevicePixels="True" UseLayoutRounding="True">
