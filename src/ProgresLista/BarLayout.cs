@@ -17,21 +17,24 @@ public sealed record SessionNode(string Id, string State, long Updated, string? 
 }
 
 /// <summary>
-/// Volně stojící session nebo umbrella se všemi svými subsessions (i vnořenými).
-/// Umbrella je hotová, jen když jsou nečinné i všechny subsessions; subsession, která potřebuje
-/// pozornost, je přímo na liště a umbrella mezitím zůstává šedá (běží).
+/// Volně stojící session nebo umbrella se stromem svých subsessions: Children jsou přímé subsessions,
+/// každá zase se svými. Umbrella je hotová, jen když jsou nečinné všechny sessions pod ní (v jakékoli
+/// hloubce); subsession, která potřebuje pozornost, je přímo na liště a umbrella mezitím zůstává šedá (běží).
 /// </summary>
-public sealed record SessionGroup(SessionNode Root, IReadOnlyList<SessionNode> Children)
+public sealed record SessionGroup(SessionNode Root, IReadOnlyList<SessionGroup> Children)
 {
     public bool IsUmbrella => Children.Count > 0;
 
+    /// <summary>Všechny sessions pod kořenem, v jakékoli hloubce.</summary>
+    public IEnumerable<SessionNode> Descendants => Children.SelectMany(c => c.Descendants.Prepend(c.Root));
+
     public SessionState State =>
         Root.OwnState == SessionState.Attention ? SessionState.Attention
-        : Root.OwnState == SessionState.Done && Children.All(c => c.OwnState == SessionState.Done) ? SessionState.Done
+        : Root.OwnState == SessionState.Done && Descendants.All(c => c.OwnState == SessionState.Done) ? SessionState.Done
         : SessionState.Running;
 
-    /// <summary>Poslední změna v celé skupině; u hotové skupiny čas, kdy doběhla poslední session.</summary>
-    public long Updated => Children.Select(c => c.Updated).Append(Root.Updated).Max();
+    /// <summary>Poslední změna v celém stromu; u hotové skupiny čas, kdy doběhla poslední session.</summary>
+    public long Updated => Descendants.Select(c => c.Updated).Append(Root.Updated).Max();
 }
 
 /// <summary>
@@ -47,6 +50,26 @@ public sealed record BarLayout(
 {
     /// <summary>Nová = v záložce Hotovo a doběhla po vynulování; má bílé ouško a počítá se do odznaku Nové.</summary>
     public bool IsNew(SessionGroup g) => g.State == SessionState.Done && g.Updated > CounterResetAt;
+
+    /// <summary>
+    /// Počítadlo záložky Running po úrovních zanoření: [0] = položky záložky, [1] = jejich aktivní
+    /// subsessions, [2] = aktivní subsessions těch atd. Aktivní = ona nebo něco pod ní ještě není hotové.
+    /// Končí poslední úrovní, kde něco je; když nic neběží, je to jediná nula.
+    /// </summary>
+    public IReadOnlyList<int> RunningByDepth
+    {
+        get
+        {
+            var counts = new List<int> { Running.Count };
+            var level = Running.SelectMany(g => g.Children).Where(g => g.State != SessionState.Done).ToList();
+            while (level.Count > 0)
+            {
+                counts.Add(level.Count);
+                level = level.SelectMany(g => g.Children).Where(g => g.State != SessionState.Done).ToList();
+            }
+            return counts;
+        }
+    }
 
     /// <summary>Odznak Nové: kolik položek v záložce Hotovo je nových.</summary>
     public int DoneNew => Done.Count(IsNew);
@@ -74,10 +97,10 @@ public sealed record BarLayout(
             return cur.Id;
         }
 
+        // Session, která není kořen, visí pod svou umbrellou (ParentId); cesta nahoru končí v kořeni bez cyklu.
         var roots = byId.Values.ToDictionary(s => s.Id, RootOf);
-        var children = byId.Values.Where(s => roots[s.Id] != s.Id).ToLookup(s => roots[s.Id]);
-        SessionGroup GroupOf(SessionNode s) =>
-            new(s, roots[s.Id] == s.Id ? children[s.Id].OrderBy(c => c.Id).ToList() : new List<SessionNode>());
+        var children = byId.Values.Where(s => roots[s.Id] != s.Id).ToLookup(s => s.ParentId!);
+        SessionGroup GroupOf(SessionNode s) => new(s, children[s.Id].OrderBy(c => c.Id).Select(GroupOf).ToList());
 
         // Stará je celá skupina, ve které se den nic nestalo; umbrella tak zůstane, dokud pracuje kterákoli subsession.
         var stale = byId.Values.Where(s => roots[s.Id] == s.Id)

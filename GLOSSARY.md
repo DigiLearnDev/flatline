@@ -51,12 +51,16 @@ Stav session, která dokončila práci a čeká na další zadání. Zelená pol
 _Avoid_: done, idle, nečinná
 
 **Umbrella**:
-Session, která spustila další sessions (dispečer). V záložce ukazuje počet subsessions a šipku; po najetí myší se vpravo rozbalí sloupec s nimi. Je hotová, jen když jsou nečinné i všechny její subsessions; jinak je šedá.
+Session, která spustila další sessions (dispečer). V záložce ukazuje počet svých přímých subsessions a šipku; po najetí myší se vpravo rozbalí sloupec s nimi. Subsession může být sama umbrella, takže sloupce jdou do libovolné hloubky. Je hotová, jen když jsou nečinné všechny sessions pod ní; jinak je šedá.
 _Avoid_: rodič, dispečer, orchestrátor
 
 **Subsession**:
-Session, kterou spustila jiná session na liště (podle `spawnedFrom` v metadatech desktop aplikace). Vnořené subsessions patří k nejvyšší umbrelle na liště; session odpojená od umbrelly (`lineageDetached`) stojí sama.
+Session, kterou spustila jiná session na liště (podle `spawnedFrom` v metadatech desktop aplikace). Patří pod umbrellu, která ji spustila; když ta na liště není, pod nejbližší vyšší umbrellu, která tam je. Session odpojená od umbrelly (`lineageDetached`) stojí sama.
 _Avoid_: dítě, podřízená session, side session
+
+**Sloupec subsessions**:
+Seznam, který se rozbalí vpravo od umbrelly po najetí myší na ni. Ukazuje její přímé subsessions; najetí na subsession, která je sama umbrella, otevře další sloupec.
+_Avoid_: podmenu, submenu, dropdown
 
 **Volně stojící session**:
 Session, která není umbrellou ani subsession žádné session na liště.
@@ -77,15 +81,15 @@ Session, která je vždy v části Připnuté a nikdy nespadne do záložky Hoto
 _Avoid_: oblíbená, sledovaná
 
 **Záložka Hotovo**:
-Sbalené místo na liště s hotovými umbrellami a volně stojícími sessions, které nejsou připnuté. Session sem spadne hned, jak doběhne.
+Sbalené místo na liště s hotovými umbrellami a volně stojícími sessions, které nejsou připnuté. Session sem spadne hned, jak doběhne. Rozbalí se najetím myší a zavře, když myš opustí záložku i její sloupce.
 _Avoid_: archiv, koš, seznam hotových
 
 **Záložka Running**:
-Sbalené místo na liště s umbrellami a volně stojícími sessions, které ještě nejsou hotové. Volně stojící session, která je připnutá nebo v části Pozornost, se tu neopakuje; umbrella je tu vždy, aby šly najít její subsessions.
+Sbalené místo na liště s umbrellami a volně stojícími sessions, které ještě nejsou hotové. Rozbalí se najetím myší, stejně jako záložka Hotovo. Volně stojící session, která je připnutá nebo v části Pozornost, se tu neopakuje; umbrella je tu vždy, aby šly najít její subsessions.
 _Avoid_: běžící, seznam běžících
 
 **Počítadlo**:
-Číslo na záložce: kolik položek je v jejím seznamu.
+Číslo na záložce: kolik položek je v jejím seznamu. U záložky Running je po úrovních zanoření, např. „1 | 2 | 3“: položky záložky, pak jejich aktivní subsessions, pak aktivní subsessions těch. Aktivní je session, která sama nebo něco pod ní ještě není hotové.
 _Avoid_: badge, čítač
 
 **Nové**:

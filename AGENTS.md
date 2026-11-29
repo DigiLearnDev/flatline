@@ -11,7 +11,8 @@ Windows AppBar (C#, WPF, .NET 9) ukazující stav sessions Claude Code a 5h/týd
 ## Struktura
 
 - `src/ProgresLista/AppBar.cs` – registrace AppBaru (`SHAppBarMessage`), souřadnice ve fyzických pixelech (manifest PerMonitorV2).
-- `src/ProgresLista/MainWindow.xaml(.cs)` – lišta, načítání stavů, špendlíky, záložky Hotovo a Running, sloupec subsessions.
+- `src/ProgresLista/MainWindow.xaml(.cs)` – lišta, načítání stavů, špendlíky, záložky Hotovo a Running.
+- `src/ProgresLista/TabMenu.cs` – rozbalená záložka a sloupce subsessions do libovolné hloubky, otevírání najetím myší a zavírání po odjetí.
 - `src/ProgresLista/BarLayout.cs` – čistá logika rozdělení lišty: připnuté, pozornost, záložky, umbrelly a jejich souhrnný stav, počítadla, skrývání starých sessions.
 - `src/ProgresLista/TranscriptReader.cs` – čte transkript `.jsonl` po přírůstcích: zaplnění kontextu a rozpracovaný tah (session, kterou probudila zpráva, běží, i když hook hlásil hotovo). `ContextMeter` určuje úroveň čáry kontextu; štětce vybírá `SessionView`.
 - `src/ProgresLista/TitleIndex.cs` – názvy sessions a vazba na umbrellu z metadat desktop aplikace (`cliSessionId` → `title`, `spawnedFrom`, `isArchived`).

@@ -20,10 +20,13 @@ public partial class MainWindow : Window
     private readonly HashSet<string> _attentionSeen = new();
     private readonly TitleIndex _titles = new();
     private readonly TranscriptReader _transcripts = new();
+    private readonly TabMenu _doneMenu, _runningMenu;
 
     public MainWindow()
     {
         InitializeComponent();
+        _doneMenu = new TabMenu(DoneChip, DonePopup, DoneItems, NewColumn);
+        _runningMenu = new TabMenu(RunningChip, RunningPopup, RunningItems, NewColumn);
         Directory.CreateDirectory(StatusDir);
         _appBar = new AppBar(this, 30);
 
@@ -130,22 +133,25 @@ public partial class MainWindow : Window
 
         List<SessionView> ViewsOf(IEnumerable<SessionNode> nodes) =>
             nodes.Select(n => views[n.Id]).OrderBy(v => v.Status.Name).ToList();
-        SessionView OnBar(SessionGroup g) => views[g.Root.Id].ForGroup(g, ViewsOf(g.Children), inTab: false);
-        SessionView InTab(SessionGroup g) => views[g.Root.Id].ForGroup(g, ViewsOf(g.Children), inTab: true);
+        // Položka za skupinu s celým stromem subsessions; každá úroveň má souhrnný stav svého podstromu.
+        SessionView ViewOf(SessionGroup g, bool inTab, bool isNew = false) => views[g.Root.Id].ForGroup(g,
+            g.Children.Select(c => ViewOf(c, inTab)).OrderBy(v => v.Status.Name).ToList(), inTab, isNew);
+        SessionView OnBar(SessionGroup g) => ViewOf(g, inTab: false);
+        SessionView InTab(SessionGroup g) => ViewOf(g, inTab: true);
 
         PinnedItems.ItemsSource = layout.Pinned.Select(OnBar).OrderBy(v => v.Status.Name).ToList();
         AttentionItems.ItemsSource = ViewsOf(layout.Attention);
         RunningItems.ItemsSource = layout.Running.Select(InTab).ToList();
-        DoneItems.ItemsSource = layout.Done.Select(g => views[g.Root.Id].ForGroup(g, ViewsOf(g.Children), inTab: true, isNew: layout.IsNew(g))).ToList();
-        RefreshChildPopup(DoneChildPopup, DoneChildItems, DoneItems);
-        RefreshChildPopup(RunningChildPopup, RunningChildItems, RunningItems);
+        DoneItems.ItemsSource = layout.Done.Select(g => ViewOf(g, inTab: true, layout.IsNew(g))).ToList();
+        _doneMenu.Refresh();
+        _runningMenu.Refresh();
 
         // Hotovo ukazuje, kolik je v seznamu; modrý odznak, kolik jich doběhlo od vynulování.
         DoneText.Text = $"Hotovo  {layout.Done.Count}";
         DoneNewText.Text = layout.DoneNew.ToString();
         DoneNewBadge.Visibility = layout.DoneNew > 0 ? Visibility.Visible : Visibility.Collapsed;
         DoneChip.Opacity = layout.Done.Count > 0 ? 1 : 0.5;
-        RunningText.Text = $"Running  {layout.Running.Count}";
+        RunningText.Text = "Running  " + string.Join(" | ", layout.RunningByDepth);
         RunningChip.Opacity = layout.Running.Count > 0 ? 1 : 0.5;
     }
 
@@ -171,52 +177,53 @@ public partial class MainWindow : Window
         {
             try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(link) { UseShellExecute = true }); }
             catch { }
-            DonePopup.IsOpen = false;
-            RunningPopup.IsOpen = false;
+            _doneMenu.Close();
+            _runningMenu.Close();
         }
     }
 
-    private void RunningChip_Click(object sender, MouseButtonEventArgs e) => RunningPopup.IsOpen = !RunningPopup.IsOpen;
+    // Záložka se otevře najetím myší; druhá záložka se přitom zavře.
+    private void RunningChip_MouseEnter(object sender, MouseEventArgs e) { _doneMenu.Close(); _runningMenu.Open(); }
+    private void DoneChip_MouseEnter(object sender, MouseEventArgs e) { _runningMenu.Close(); _doneMenu.Open(); }
+
+    // Klik na štítek otevřenou záložku zavře, zavřenou otevře.
+    private void RunningChip_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_runningMenu.IsOpen) _runningMenu.Close(); else RunningChip_MouseEnter(sender, e);
+    }
 
     private void RunningChip_RightClick(object sender, MouseButtonEventArgs e) => e.Handled = true;
 
-    /// <summary>Najetí na umbrellu v rozbalené záložce otevře vpravo sloupec s jejími subsessions.</summary>
+    /// <summary>Najetí na umbrellu v rozbalené záložce nebo v kterémkoli jejím sloupci otevře vpravo sloupec s jejími subsessions.</summary>
     private void Item_MouseEnter(object sender, MouseEventArgs e)
     {
         if (((FrameworkElement)sender).DataContext is not SessionView { ShowsChildrenOnHover: true } v) return;
-        var (popup, items) = DoneItems.Items.Contains(v) ? (DoneChildPopup, DoneChildItems) : (RunningChildPopup, RunningChildItems);
-        if (v.Children.Count == 0) { popup.IsOpen = false; return; }
-        items.ItemsSource = v.Children;
-        popup.PlacementTarget = (UIElement)sender;
-        popup.Tag = v.Status.Session_id;
-        popup.IsOpen = true;
+        var menu = _doneMenu.Contains(v) ? _doneMenu : _runningMenu;
+        menu.Hover(v, (FrameworkElement)sender);
     }
 
-    /// <summary>Po obnovení záložky ukáže otevřený sloupec čerstvé subsessions téže umbrelly, nebo se zavře.</summary>
-    private static void RefreshChildPopup(System.Windows.Controls.Primitives.Popup popup,
-        System.Windows.Controls.ItemsControl items, System.Windows.Controls.ItemsControl tab)
+    /// <summary>Nový sloupec subsessions; vypadá jako seznam záložky.</summary>
+    private TabMenu.Column NewColumn()
     {
-        if (!popup.IsOpen) return;
-        var v = tab.Items.OfType<SessionView>().FirstOrDefault(x => x.Status.Session_id == (string?)popup.Tag);
-        if (v == null || v.Children.Count == 0) { popup.IsOpen = false; return; }
-        items.ItemsSource = v.Children;
-        // Položky záložky vznikly znovu; sloupec se po vykreslení přichytí k nové položce umbrelly.
-        tab.Dispatcher.BeginInvoke(() =>
+        var items = new System.Windows.Controls.ItemsControl { ItemTemplate = (DataTemplate)FindResource("SessionItem") };
+        var popup = new System.Windows.Controls.Primitives.Popup
         {
-            if (tab.ItemContainerGenerator.ContainerFromItem(v) is FrameworkElement c && c.IsVisible)
+            Placement = System.Windows.Controls.Primitives.PlacementMode.Right,
+            StaysOpen = true,
+            AllowsTransparency = true,
+            Child = new System.Windows.Controls.Border
             {
-                popup.PlacementTarget = c;
-                popup.HorizontalOffset += 0.01;   // přinutí Popup přepočítat polohu
-                popup.HorizontalOffset -= 0.01;
-            }
-            else popup.IsOpen = false;
-        }, System.Windows.Threading.DispatcherPriority.Loaded);
-    }
-
-    private void TabPopup_Closed(object? sender, EventArgs e)
-    {
-        DoneChildPopup.IsOpen = false;
-        RunningChildPopup.IsOpen = false;
+                Style = (Style)FindResource("ListPanel"),
+                Margin = new Thickness(2, 0, 0, 0),
+                Child = new System.Windows.Controls.ScrollViewer
+                {
+                    MaxHeight = 400,
+                    VerticalScrollBarVisibility = System.Windows.Controls.ScrollBarVisibility.Auto,
+                    Content = items,
+                },
+            },
+        };
+        return new TabMenu.Column(popup, items);
     }
 
     private void Pin_Click(object sender, MouseButtonEventArgs e)
@@ -228,7 +235,10 @@ public partial class MainWindow : Window
         Reload();
     }
 
-    private void DoneChip_Click(object sender, MouseButtonEventArgs e) => DonePopup.IsOpen = !DonePopup.IsOpen;
+    private void DoneChip_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_doneMenu.IsOpen) _doneMenu.Close(); else DoneChip_MouseEnter(sender, e);
+    }
 
     private void DoneChip_RightClick(object sender, MouseButtonEventArgs e)
     {

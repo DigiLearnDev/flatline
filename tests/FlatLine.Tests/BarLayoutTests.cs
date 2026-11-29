@@ -38,7 +38,7 @@ public sealed class BarLayoutTests
 
         var umbrella = layout.Running.Single();
         Assert.AreEqual("umb", umbrella.Root.Id);
-        CollectionAssert.AreEquivalent(new[] { "a", "b" }, umbrella.Children.Select(c => c.Id).ToArray());
+        CollectionAssert.AreEquivalent(new[] { "a", "b" }, umbrella.Children.Select(c => c.Root.Id).ToArray());
         Assert.IsTrue(umbrella.IsUmbrella);
     }
 
@@ -68,11 +68,11 @@ public sealed class BarLayoutTests
     {
         var attention = Build(new[] { S("umb", "attention"), S("a", "running", parent: "umb") });
         CollectionAssert.AreEqual(new[] { "umb" }, attention.Attention.Select(s => s.Id).ToArray());
-        CollectionAssert.AreEqual(new[] { "a" }, attention.Running.Single().Children.Select(c => c.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "a" }, attention.Running.Single().Children.Select(c => c.Root.Id).ToArray());
 
         var pinned = Build(new[] { S("umb", "done"), S("a", "done", parent: "umb") }, "umb");
         CollectionAssert.AreEqual(new[] { "umb" }, Ids(pinned.Pinned));
-        CollectionAssert.AreEqual(new[] { "a" }, pinned.Done.Single().Children.Select(c => c.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "a" }, pinned.Done.Single().Children.Select(c => c.Root.Id).ToArray());
     }
 
     [TestMethod]
@@ -86,7 +86,51 @@ public sealed class BarLayoutTests
 
         CollectionAssert.AreEquivalent(new[] { "orphan", "umb" }, Ids(layout.Running));
         var umbrella = layout.Running.Single(g => g.Root.Id == "umb");
-        CollectionAssert.AreEquivalent(new[] { "a", "a1" }, umbrella.Children.Select(c => c.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "a" }, umbrella.Children.Select(c => c.Root.Id).ToArray());
+        CollectionAssert.AreEqual(new[] { "a1" }, umbrella.Children.Single().Children.Select(c => c.Root.Id).ToArray());
+    }
+
+    [TestMethod]
+    public void Umbrellas_nest_to_any_depth_and_each_level_sums_up_its_own_subtree()
+    {
+        // umb → mid → sub → leaf; jen leaf ještě běží.
+        var layout = Build(new[]
+        {
+            S("umb", "done", 100), S("mid", "done", 200, parent: "umb"), S("sub", "done", 300, parent: "mid"),
+            S("leaf", "running", 400, parent: "sub"), S("side", "done", 250, parent: "umb"),
+        });
+
+        var umb = layout.Running.Single();
+        Assert.AreEqual("umb", umb.Root.Id);
+        CollectionAssert.AreEqual(new[] { "mid", "side" }, umb.Children.Select(c => c.Root.Id).ToArray());
+        var mid = umb.Children[0];
+        var sub = mid.Children.Single();
+        Assert.AreEqual("leaf", sub.Children.Single().Root.Id);
+        Assert.AreEqual(SessionState.Running, mid.State);
+        Assert.AreEqual(SessionState.Running, sub.State);
+        Assert.AreEqual(SessionState.Done, umb.Children[1].State);
+        Assert.AreEqual(400, umb.Updated);
+        Assert.AreEqual(4, umb.Descendants.Count());
+    }
+
+    [TestMethod]
+    public void Running_counts_active_sessions_at_each_depth()
+    {
+        // umb → (mid → (x běží, y hotová), z hotová); solo běží; done-umb je celá hotová.
+        var layout = Build(new[]
+        {
+            S("umb", "done"), S("mid", "done", parent: "umb"), S("x", "running", parent: "mid"),
+            S("y", "done", parent: "mid"), S("z", "done", parent: "umb"),
+            S("solo", "running"), S("done-umb", "done"), S("d1", "done", parent: "done-umb"),
+        });
+
+        CollectionAssert.AreEqual(new[] { 2, 1, 1 }, layout.RunningByDepth.ToArray());
+    }
+
+    [TestMethod]
+    public void Running_counts_are_a_single_zero_when_nothing_runs()
+    {
+        CollectionAssert.AreEqual(new[] { 0 }, Build(new[] { S("d", "done") }).RunningByDepth.ToArray());
     }
 
     [TestMethod]
