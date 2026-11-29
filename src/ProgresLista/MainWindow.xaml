@@ -70,8 +70,8 @@
         <!-- Záložka Hotovo: počet v seznamu + modrý odznak s novými od vynulování. -->
         <Border x:Name="DoneChip" DockPanel.Dock="Left" Background="#14532D" CornerRadius="4" Padding="8,2"
                 Margin="0,0,6,0" VerticalAlignment="Center" Cursor="Hand"
-                ToolTip="Hotové sessions. Klik = seznam, pravý klik = vynulovat odznak Nové (modrý)."
-                MouseLeftButtonUp="DoneChip_Click" MouseRightButtonUp="DoneChip_RightClick">
+                ToolTip="Hotové sessions. Najetí myší = seznam, pravý klik = vynulovat odznak Nové (modrý)."
+                MouseEnter="DoneChip_MouseEnter" MouseLeftButtonUp="DoneChip_Click" MouseRightButtonUp="DoneChip_RightClick">
             <StackPanel Orientation="Horizontal">
                 <TextBlock x:Name="DoneText" Foreground="#EEE" VerticalAlignment="Center"/>
                 <Border x:Name="DoneNewBadge" Background="#3B82F6" CornerRadius="7" Padding="5,0" Margin="6,0,0,0"
@@ -81,46 +81,31 @@
             </StackPanel>
         </Border>
         <Popup x:Name="DonePopup" PlacementTarget="{Binding ElementName=DoneChip}" Placement="Bottom"
-               StaysOpen="False" AllowsTransparency="True" Closed="TabPopup_Closed">
+               StaysOpen="True" AllowsTransparency="True">
             <Grid>
                 <Border Style="{StaticResource ListPanel}">
                     <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="DoneItems" ItemTemplate="{StaticResource SessionItem}"/>
                     </ScrollViewer>
                 </Border>
-                <!-- Sloupec subsessions; je uvnitř záložky, aby klik do něj záložku nezavřel. -->
-                <Popup x:Name="DoneChildPopup" Placement="Right" StaysOpen="True" AllowsTransparency="True">
-                    <Border Style="{StaticResource ListPanel}" Margin="2,0,0,0">
-                        <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="DoneChildItems" ItemTemplate="{StaticResource SessionItem}"/>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
             </Grid>
         </Popup>
 
         <!-- Záložka Running: umbrelly a volně stojící sessions, které ještě nejsou hotové. -->
         <Border x:Name="RunningChip" DockPanel.Dock="Left" Background="#3F3F46" CornerRadius="4" Padding="8,2"
                 Margin="0,0,12,0" VerticalAlignment="Center" Cursor="Hand"
-                ToolTip="Sessions, které ještě nejsou hotové. Klik = seznam."
-                MouseLeftButtonUp="RunningChip_Click" MouseRightButtonUp="RunningChip_RightClick">
+                ToolTip="Sessions, které ještě nejsou hotové. Najetí myší = seznam."
+                MouseEnter="RunningChip_MouseEnter" MouseLeftButtonUp="RunningChip_Click" MouseRightButtonUp="RunningChip_RightClick">
             <TextBlock x:Name="RunningText" Foreground="#EEE"/>
         </Border>
         <Popup x:Name="RunningPopup" PlacementTarget="{Binding ElementName=RunningChip}" Placement="Bottom"
-               StaysOpen="False" AllowsTransparency="True" Closed="TabPopup_Closed">
+               StaysOpen="True" AllowsTransparency="True">
             <Grid>
                 <Border Style="{StaticResource ListPanel}">
                     <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
                         <ItemsControl x:Name="RunningItems" ItemTemplate="{StaticResource SessionItem}"/>
                     </ScrollViewer>
                 </Border>
-                <Popup x:Name="RunningChildPopup" Placement="Right" StaysOpen="True" AllowsTransparency="True">
-                    <Border Style="{StaticResource ListPanel}" Margin="2,0,0,0">
-                        <ScrollViewer MaxHeight="400" VerticalScrollBarVisibility="Auto">
-                            <ItemsControl x:Name="RunningChildItems" ItemTemplate="{StaticResource SessionItem}"/>
-                        </ScrollViewer>
-                    </Border>
-                </Popup>
             </Grid>
         </Popup>
 
