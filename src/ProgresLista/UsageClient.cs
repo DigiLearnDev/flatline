@@ -1,4 +1,5 @@
 using System.IO;
+using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Text;
@@ -8,7 +9,8 @@ using System.Text.Json.Nodes;
 namespace ProgresLista;
 
 public sealed record UsageWindow(double Percent, DateTimeOffset? ResetsAt);
-public sealed record UsageInfo(UsageWindow? FiveHour, UsageWindow? Week, string? Error);
+/// <param name="NeedsLogin">Limity nejdou číst, dokud se uživatel znovu nepřihlásí v CLI.</param>
+public sealed record UsageInfo(UsageWindow? FiveHour, UsageWindow? Week, string? Error, bool NeedsLogin = false);
 
 /// <summary>
 /// Čte 5h a týdenní limit z api.anthropic.com/api/oauth/usage pomocí tokenu Claude Code
@@ -27,19 +29,22 @@ public static class UsageClient
         Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".claude", ".credentials.json");
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
+    private static readonly UsageInfo LoggedOut = new(null, null,
+        "Přihlášení Claude Code chybí nebo vypršelo. Spusť v terminálu: claude auth login", NeedsLogin: true);
+
     public static async Task<UsageInfo> FetchAsync()
     {
         try
         {
             var token = await GetAccessTokenAsync();
-            if (token == null)
-                return new UsageInfo(null, null, "Chybí přihlášení. Spusť v terminálu: claude → /login");
+            if (token == null) return LoggedOut;
 
             using var req = new HttpRequestMessage(HttpMethod.Get, "https://api.anthropic.com/api/oauth/usage");
             req.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
             req.Headers.Add("anthropic-beta", "oauth-2025-04-20");
             using var res = await Http.SendAsync(req);
             var body = await res.Content.ReadAsStringAsync();
+            if (res.StatusCode == HttpStatusCode.Unauthorized) return LoggedOut;
             if (!res.IsSuccessStatusCode) return new UsageInfo(null, null, $"Usage API: {(int)res.StatusCode}");
 
             var json = JsonNode.Parse(body);
@@ -59,6 +64,7 @@ public static class UsageClient
         return new UsageWindow(pct, resets);
     }
 
+    /// <summary>Platný token; null = je potřeba se přihlásit. Výpadek obnovy (server, síť) vyhodí výjimku.</summary>
     private static async Task<string?> GetAccessTokenAsync()
     {
         if (!File.Exists(CredPath)) return null;
@@ -75,10 +81,17 @@ public static class UsageClient
         if (string.IsNullOrEmpty(refresh)) return null;
 
         var payload = JsonSerializer.Serialize(new { grant_type = "refresh_token", refresh_token = refresh, client_id = ClientId });
+        bool rejected = false;
+        HttpStatusCode status = 0;
         foreach (var url in TokenUrls)
         {
             using var res = await Http.PostAsync(url, new StringContent(payload, Encoding.UTF8, "application/json"));
-            if (!res.IsSuccessStatusCode) continue;
+            if (!res.IsSuccessStatusCode)
+            {
+                status = res.StatusCode;
+                rejected |= status is HttpStatusCode.BadRequest or HttpStatusCode.Unauthorized;
+                continue;
+            }
             var j = JsonNode.Parse(await res.Content.ReadAsStringAsync())!;
             o["accessToken"] = (string?)j["access_token"];
             if (j["refresh_token"] is { } nr) o["refreshToken"] = (string?)nr;
@@ -89,6 +102,6 @@ public static class UsageClient
             File.Move(tmp, CredPath, overwrite: true);
             return (string?)o["accessToken"];
         }
-        return null;
+        return rejected ? null : throw new HttpRequestException($"Obnova přihlášení: {(int)status}");
     }
 }

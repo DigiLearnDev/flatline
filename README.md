@@ -26,7 +26,7 @@ Několik orchestračních agentů Claude zpracovává tickety z GitHubu. Větši
 - **Záložka Running:** nepřipnuté sessions, které ještě pracují. Počítadlo je po úrovních zanoření: „Running 1 | 2 | 3“ = 1 položka v záložce, pod ní 2 aktivní subsessions a pod nimi 3.
 - **Umbrelly:** session, která spustila další sessions, je v záložce jedna položka s počtem subsessions. Najetí myší rozbalí vpravo sloupec s jejími subsessions; subsession, která je sama umbrella, rozbalí další sloupec (do libovolné hloubky). Umbrella je hotová, až když jsou nečinné všechny sessions pod ní; subsession, která potřebuje pozornost, je rovnou na liště.
 - **Zaplnění kontextu:** tenká čára na spodní hraně položky. Plná čára = hranice kontextu (výchozí 150k tokenů), od hranice −10 % je žlutá, nad hranicí červená. Hranici změníš pravým klikem na volné místo lišty. Přesný počet je v tooltipu.
-- **Limity:** ukazatele 5h a týdenního okna, modré / od 70 % oranžové / od 90 % červené.
+- **Limity:** ukazatele 5h a týdenního okna, modré / od 70 % oranžové / od 90 % červené. Když přihlášení v CLI chybí nebo vyprší, je místo nich „Limity: přihlas se“.
 - Pravý klik na session ji odebere z lišty (např. když skončila bez `SessionEnd`).
 
 ## Instalace
@@ -39,7 +39,7 @@ Potřebuješ Windows 10/11, [.NET 9 Desktop Runtime](https://dotnet.microsoft.co
    node hooks/install.js
    ```
 3. Spusť `FlatLine.exe`.
-4. Pro ukazatele limitů se jednou přihlas v CLI: `claude` → `/login`.
+4. Pro ukazatele limitů se přihlas v CLI: `claude auth login`. Přihlášení časem vyprší, pak to zopakuj.
 
 Odinstalace hooků: `node hooks/install.js --remove`.
 

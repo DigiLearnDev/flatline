@@ -56,6 +56,8 @@ public partial class MainWindow : Window
     private async Task RefreshUsage()
     {
         var u = await UsageClient.FetchAsync();
+        LoginText.Visibility = u.NeedsLogin ? Visibility.Visible : Visibility.Collapsed;
+        UsageMeters.Visibility = u.NeedsLogin ? Visibility.Collapsed : Visibility.Visible;
         Show(FiveBar, FiveText, u.FiveHour);
         Show(WeekBar, WeekText, u.Week);
         Usage.ToolTip = u.Error ?? $"5h: reset {Fmt(u.FiveHour)}\nTýden: reset {Fmt(u.Week)}";
