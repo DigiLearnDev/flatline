@@ -30,7 +30,7 @@ public static class UsageClient
     private static readonly HttpClient Http = new() { Timeout = TimeSpan.FromSeconds(15) };
 
     private static readonly UsageInfo LoggedOut = new(null, null,
-        "Přihlášení Claude Code chybí nebo vypršelo. Spusť v terminálu: claude auth login", NeedsLogin: true);
+        "Přihlášení Claude Code chybí nebo vypršelo. Klik = přihlásit se (claude auth login).", NeedsLogin: true);
 
     public static async Task<UsageInfo> FetchAsync()
     {

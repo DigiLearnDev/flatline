@@ -60,7 +60,9 @@
                 Background="Transparent" Foreground="#888" BorderThickness="0" Padding="8,0"/>
         <StackPanel x:Name="Usage" DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center" Margin="0,0,8,0">
             <!-- Místo ukazatelů limitů, když chybí nebo vypršelo přihlášení v CLI. -->
-            <TextBlock x:Name="LoginText" Text="Limity: přihlas se" Foreground="#F59E0B" VerticalAlignment="Center" Visibility="Collapsed"/>
+            <TextBlock x:Name="LoginText" Text="Limity: přihlas se" Foreground="#F59E0B" Background="Transparent"
+                       TextDecorations="Underline" Cursor="Hand" VerticalAlignment="Center" Visibility="Collapsed"
+                       MouseLeftButtonUp="Login_Click"/>
             <StackPanel x:Name="UsageMeters" Orientation="Horizontal">
                 <TextBlock Text="5h" Foreground="#AAA" VerticalAlignment="Center" Margin="0,0,4,0"/>
                 <ProgressBar x:Name="FiveBar" Width="60" Height="6" Maximum="100" Background="#2B2D31" BorderThickness="0"/>

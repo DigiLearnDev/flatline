@@ -65,6 +65,30 @@ public partial class MainWindow : Window
         static string Fmt(UsageWindow? w) => w?.ResetsAt?.ToLocalTime().ToString("ddd HH:mm") ?? "?";
     }
 
+    private System.Diagnostics.Process? _login;
+
+    /// <summary>Spustí přihlášení do CLI v okně terminálu a po jeho skončení hned znovu načte limity.</summary>
+    private async void Login_Click(object sender, MouseButtonEventArgs e)
+    {
+        if (_login is { HasExited: false }) return;
+        try
+        {
+            // Při chybě okno zůstane otevřené, aby šla přečíst.
+            _login = System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo("cmd.exe", "/c claude auth login || pause")
+            {
+                UseShellExecute = true,
+                WorkingDirectory = Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
+            });
+            if (_login == null) return;
+            await _login.WaitForExitAsync();
+            await RefreshUsage();
+        }
+        catch (Exception ex)
+        {
+            Usage.ToolTip = ex.Message;
+        }
+    }
+
     private static void Show(System.Windows.Controls.ProgressBar bar, System.Windows.Controls.TextBlock text, UsageWindow? w)
     {
         bar.Value = w?.Percent ?? 0;
